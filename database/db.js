@@ -87,10 +87,68 @@ async function initDb() {
       role: 'admin',
       avatar_initials: 'CA',
     });
-    console.log('✅ Default admin seeded: admin@campus.edu / admin123');
+  }
+
+  const userCount = await db('users').count('id as count').first();
+  if (userCount.count <= 1) {
+    await autoSeed();
   }
 
   console.log('✅ Database ready');
+}
+
+async function autoSeed() {
+  const { DUMMY_USERS, DUMMY_RESOURCES } = require('./seedData');
+  const fs = require('fs');
+  const uploadsDir = path.join(__dirname, '..', 'uploads');
+  
+  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+
+  console.log('🌱 Auto-seeding initial dummy data...');
+  
+  const passwordHash = bcrypt.hashSync('student123', 10);
+  const userIds = [];
+
+  for (const u of DUMMY_USERS) {
+    const id = uuidv4();
+    await db('users').insert({
+      id,
+      name: u.name,
+      email: u.email,
+      password_hash: passwordHash,
+      role: 'student',
+      avatar_initials: u.initials
+    });
+    userIds.push(id);
+  }
+
+  const admin = await db('users').where({ role: 'admin' }).first();
+  if (admin) userIds.push(admin.id);
+
+  for (const res of DUMMY_RESOURCES) {
+    const id = uuidv4();
+    const filename = `${uuidv4()}.${res.type.toLowerCase()}`;
+    const filePath = path.join(uploadsDir, filename);
+    const uploaderId = userIds[Math.floor(Math.random() * userIds.length)];
+
+    fs.writeFileSync(filePath, `Title: ${res.title}\n\nAcademic resource shared on EduShare. Created for the 2025 semester.`);
+
+    await db('resources').insert({
+      id,
+      title: res.title,
+      description: res.desc,
+      filename,
+      original_name: `${res.title.replace(/\s+/g, '_')}.${res.type.toLowerCase()}`,
+      file_type: res.type,
+      file_size: fs.statSync(filePath).size,
+      uploader_id: uploaderId,
+      category: res.category,
+      semester: '2025 Even Semester',
+      professor: res.professor,
+      download_count: Math.floor(Math.random() * 100),
+      created_at: db.fn.now()
+    });
+  }
 }
 
 module.exports = { db, initDb };

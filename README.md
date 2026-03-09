@@ -19,10 +19,12 @@ npm run dev
 # Runs on http://localhost:5173
 ```
 
-### 3. Seed Dummy Data
+### 3. Seed Data (Automatic)
+The platform **automatically populates** with 5 student accounts and 25 placeholder resources the first time you run the backend. No manual steps are required.
+
+To manually reset or re-seed the data at any time, run:
 ```bash
 node scripts/seed.js
-# Creates 1 admin, 5 students, 25 placeholder resources
 ```
 
 ---
@@ -50,6 +52,6 @@ Log in using any of the following demo accounts:
 
 ## Note on Uploads
 
-All seeded resources use 100-byte placeholder files — no real academic content is included.
+All seeded resources use 100-byte placeholder files - no real academic content is included.
 
 `.gitignore` excludes: `node_modules/`, `uploads/`, `*.db`, `.env`
